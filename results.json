@@ -1,0 +1,25 @@
+{
+  "first": {
+    "seen": 1010,
+    "skipped": 0,
+    "written": 750,
+    "reused": 250,
+    "rejected": 10
+  },
+  "repeat": {
+    "seen": 1010,
+    "skipped": 1000,
+    "written": 0,
+    "reused": 0,
+    "rejected": 10
+  },
+  "valid_bytes": 1802140,
+  "avoided_bytes": 793000,
+  "update": {
+    "seen": 1010,
+    "skipped": 999,
+    "written": 1,
+    "reused": 0,
+    "rejected": 10
+  }
+}
