@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataFlow AI · Image lab</title>
+<style>
+body{max-width:900px;margin:40px auto;padding:0 18px;background:#f1f5f7;color:#143443;font:16px/1.55 system-ui}section{background:white;border-radius:18px;padding:22px;margin:18px 0;overflow:auto}button,select,input{font:inherit;padding:10px;border-radius:8px;border:1px solid #adc3cb;max-width:90%;margin:4px}button{background:#066960;color:white;cursor:pointer}img{width:44%;max-height:260px;object-fit:contain}#fft{image-rendering:pixelated}h1{letter-spacing:-2px;font-size:42px;margin:0}b,h2{color:#096e64}td,th{text-align:left;padding:8px;border-bottom:1px solid #dde8ec}table{width:100%;font-size:14px}small{overflow-wrap:anywhere}#msg{font-weight:bold;color:#9b4516}
+</style>
+<b>DATAFLOW AI &nbsp; / &nbsp; LOCAL IMAGE LAB</b><h1>Image analysis</h1>
+Scores reflect training patterns. A high score cannot prove an image was generated. Uploaded images stay in your local store folder.
+<section><select id="model"></select><input type="file" id="file" accept="image/jpeg,image/png"><button id="go">Analyse</button>
+<p id="msg"></p><div id="result" hidden><img id="preview" alt="Original"> <img id="fft" alt="FFT"><p>Original image &nbsp; · &nbsp; Centred frequency spectrum</p>
+<h2 id="score"></h2><small id="detail"></small><h3 id="counts"></h3><div id="historyTable"></div></div></section>
+<section><b>Held-out evaluation</b><p id="audit"></p><div id="metrics"></div>
+<small>Matrix order is TN, FP, FN, TP. Positive class is generated. The app serves logistic regression.</small></section>
+<script>
+const el=id=>document.getElementById(id), model=el('model')
+let reports={}
+function table(id,headers,rows){
+ const t=document.createElement('table')
+ for(const row of [headers,...rows]){let tr=t.insertRow();for(const v of row)tr.insertCell().textContent=v}
+ el(id).replaceChildren(t)
+}
+function show(){
+ el('result').hidden=true
+ const r=reports[model.value]
+ if(!r){el('msg').textContent='Run python practice.py or python train.py, then refresh.';return}
+ el('msg').textContent=r.practice?'Experimental scores only. Best suited to images like the training set.'
+ el('audit').textContent=Object.entries(r.audit).map(([k,v])=>k+' '+v).join(' · ')
+ const rows=[]
+ for(const [kind,group] of Object.entries(r.metrics))for(const [name,m] of Object.entries(group))
+ rows.push([kind,name,...['accuracy','precision','recall','f1','auc'].map(k=>m[k].toFixed(3)),m.matrix.flat().join(', ')])
+ table('metrics',['Input','Model','Acc','Prec','Recall','F1','AUC','Matrix'],rows)
+}
+fetch('/reports').then(r=>r.json()).then(data=>{reports=data;for(const k of ['fft','hybrid','cnn','practice'])if(data[k])model.add(new Option(k.toUpperCase(),k));show()})
+model.onchange=show
+el('go').onclick=async()=>{
+ const f=el('file').files[0];if(!f||!model.value)return alert('Select an image and a trained model.')
+ el('go').disabled=model.disabled=true;el('result').hidden=true
+ try{
+ const res=await fetch('/predict?tag='+model.value,{method:'POST',body:f})
+ if(!res.ok)throw Error(await res.text())
+ const d=await res.json()
+ el('preview').src=URL.createObjectURL(f);el('fft').src='data:image/png;base64,'+d.spectrum
+ el('score').textContent=(d.practice?'Noise class B score': 'AI-generated class score')+' · '+d.score.toFixed(3)+(d.cached?' · Cached':' · New')
+ el('detail').textContent=d.size.join(' × ')+' px · Model '+d.version+' · Original inference '+d.seconds.toFixed(4)+' s · SHA-256 '+d.digest
+ el('counts').textContent=d.total+' unique predictions · '+d.hits+' cache hits'
+ table('historyTable',['Recent image hash','Score','Cache hits'],d.history)
+ el('result').hidden=false
+ }catch(e){alert(e.message)}finally{el('go').disabled=model.disabled=false}
+}
+</script>
