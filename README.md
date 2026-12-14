@@ -1,5 +1,5 @@
 # DataFlow | Incremental media ingestion
-Nandini Mehrotra · IIIT Allahabad · ECE 2028
+Nandini Mehrotra · IIIT Allahabad 
 
 How can a dataset refresh preserve every source path without storing identical bytes twice?
 This Python + SQLite prototype uses two keys. A path identifies a source record. A SHA-256 digest identifies its stored bytes. Two identical images therefore retain two paths but share one object.
